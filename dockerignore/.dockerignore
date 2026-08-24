@@ -1,0 +1,20 @@
+# Dependencias: se reinstalan dentro del contenedor, no hace falta viajarlas
+node_modules
+
+# Secretos: nunca deben terminar dentro de una imagen
+.env
+*.pem
+*.key
+
+# Control de versiones
+.git
+.gitignore
+
+# Documentación y archivos propios de Docker (no hacen falta en el contexto)
+*.md
+Dockerfile
+.dockerignore
+
+# Basura de sistema / editor
+.DS_Store
+*.log
