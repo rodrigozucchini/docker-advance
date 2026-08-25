@@ -1,0 +1,36 @@
+services:
+  app1:
+    build: ./app
+    environment:
+      - INSTANCE_ID=1
+    networks:
+      - demo-net
+
+  app2:
+    build: ./app
+    environment:
+      - INSTANCE_ID=2
+    networks:
+      - demo-net
+
+  app3:
+    build: ./app
+    environment:
+      - INSTANCE_ID=3
+    networks:
+      - demo-net
+
+  nginx:
+    build: ./nginx
+    ports:
+      - "8080:80"
+    depends_on:
+      - app1
+      - app2
+      - app3
+    networks:
+      - demo-net
+
+networks:
+  demo-net:
+    driver: bridge

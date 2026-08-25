@@ -1,0 +1,19 @@
+services:
+  web:
+    build: ./web
+    ports:
+      - "3000:3000"
+    networks:
+      - demo-net
+    depends_on:
+      - api
+
+  api:
+    build: ./api
+    networks:
+      - demo-net
+    # sin "ports": api no necesita estar expuesta al host, solo la ve "web"
+
+networks:
+  demo-net:
+    driver: bridge
