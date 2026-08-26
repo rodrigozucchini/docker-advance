@@ -1,0 +1,97 @@
+services:
+  front:
+    build:
+      context: ./front
+    # En producción: usar imagen ya buildeada en un registro, no build local.
+    # image: mi-registro/mi-front:1.0.0
+    env_file:
+      - ./front/.env
+    networks:
+      - public
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ./api
+    # image: mi-registro/mi-api:1.0.0
+    env_file:
+      - ./api/.env
+    networks:
+      - public # habla con reverse-proxy / front
+      - private # habla con db / cache
+    restart: unless-stopped
+    healthcheck:
+      # Ajustar al endpoint real de salud de tu API.
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 512M
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_started
+
+  # Para escalar la api a varias réplicas + balancear entre ellas,
+  # ver el ejemplo completo en ../balanceo-carga.
+  # docker compose up --scale api=3
+
+  db:
+    image: postgres:16-alpine
+    env_file:
+      - ./.env.db
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - private # nunca expuesta a public ni al host
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  cache:
+    image: redis:7-alpine
+    networks:
+      - private
+    restart: unless-stopped
+    volumes:
+      - cache-data:/data
+
+  reverse-proxy:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+      # - "443:443"   # sumar TLS en un proyecto real (certs vía volumen o sidecar)
+    volumes:
+      - ./reverse-proxy/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - public # es la única puerta de entrada desde el host
+    depends_on:
+      - front
+      - api
+    restart: unless-stopped
+
+networks:
+  public: {}
+  private:
+    internal: true # sin salida a internet ni acceso desde el host
+
+volumes:
+  db-data:
+  cache-data:

@@ -1,0 +1,25 @@
+services:
+  app:
+    build: ./app
+    ports:
+      - "3000:3000"
+    volumes:
+      # Bind mount: ruta concreta del host (./data) montada en el container.
+      # La manejás vos: existe en el host antes, después y aunque el volumen
+      # nombrado se borre. Ideal para código fuente en dev, configs, logs
+      # que querés poder abrir directo con un editor.
+      - ./data:/data/bind
+
+      # Named volume: lo crea y administra Docker (vive dentro de su storage,
+      # no en una ruta que vos elijas). Sobrevive a `docker compose down`,
+      # pero `docker compose down -v` lo borra. Ideal para datos que le
+      # importan a la app (bases de datos, uploads) donde no te interesa
+      # dónde vive físicamente, solo que persista.
+      - datos-app:/data/volumen
+
+      # Ejemplo de bind mount de solo lectura, típico para configs (como en
+      # ../balanceo-carga/nginx o ../networks):
+      # - ./config/app.conf:/etc/app/app.conf:ro
+
+volumes:
+  datos-app:

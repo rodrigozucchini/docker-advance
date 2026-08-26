@@ -1,0 +1,36 @@
+# Override para DESARROLLO local (hot reload, ver logs, puertos directos).
+#
+# Uso:
+#   cp docker-compose.override.yml.example docker-compose.override.yml
+#   docker compose up
+#
+# docker compose combina automáticamente docker-compose.yml + docker-compose.override.yml.
+# En CI/producción no se copia este archivo: se usa solo el docker-compose.yml base
+# (y opcionalmente un docker-compose.prod.yml con -f para overrides de prod).
+
+services:
+  api:
+    build:
+      target: dev # si el Dockerfile es multistage con un stage "dev"
+    volumes:
+      - ./api:/app
+      - /app/node_modules # evita pisar node_modules del container con el del host
+    environment:
+      - NODE_ENV=development
+    command: npm run dev
+    ports:
+      - "3000:3000" # acceso directo para debuggear, sin pasar por el reverse-proxy
+
+  front:
+    build:
+      target: dev
+    volumes:
+      - ./front:/app
+      - /app/node_modules
+    command: npm run dev
+    ports:
+      - "5173:5173"
+
+  db:
+    ports:
+      - "5432:5432" # para conectarse con un cliente de DB desde el host
